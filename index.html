@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>لعبة سارة والنظافة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+* {
+box-sizing: border-box;
+user-select: none;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+font-family: 'Tajawal', sans-serif;
+background: linear-gradient(135deg, #2295f4 0%, #d8f3ff 50%, #e4ffe1 100%);
+min-height: 100vh;
+margin: 0;
+padding: 12px;
+color: #2d3748;
+overflow-x: hidden;
+}
+
+.game-shell {
+max-width: 920px;
+margin: 0 auto;
+background: rgba(255, 255, 255, 0.94);
+border-radius: 32px;
+border: 5px solid #ffd166;
+box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+padding: 20px;
+position: relative;
+overflow: hidden;
+}
+
+.bouncy-btn {
+transition: transform 0.15s ease, box-shadow 0.15s ease;
+box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+}
+
+.bouncy-btn:hover {
+transform: translateY(-2px);
+}
+
+.bouncy-btn:active {
+transform: translateY(4px);
+box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.story-card {
+transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+cursor: pointer;
+}
+
+.story-card:hover {
+transform: translateY(-4px) scale(1.01);
+}
+
+.wash-stage {
+position: relative;
+height: 330px;
+background: linear-gradient(180deg, #b8ecff 0%, #e8faff 70%, #ffffff 100%);
+border: 4px dashed #38bdf8;
+border-radius: 26px;
+overflow: hidden;
+touch-action: manipulation;
+}
+
+.germ-item {
+position: absolute;
+cursor: pointer;
+animation: wobble 2.4s ease-in-out infinite;
+transition: transform 0.18s ease, opacity 0.22s ease;
+z-index: 3;
+filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));
+}
+
+.germ-item:hover {
+transform: scale(1.18);
+}
+
+.bubble-item {
+position: absolute;
+pointer-events: none;
+border-radius: 50%;
+background: radial-gradient(circle at 30% 30%, #ffffff, rgba(125, 211, 252, 0.75));
+border: 2px solid rgba(255, 255, 255, 0.9);
+animation: floatUp 1.1s ease-out forwards;
+z-index: 5;
+}
+
+.sparkle-item {
+position: absolute;
+pointer-events: none;
+font-size: 26px;
+animation: popSparkle 0.9s ease-out forwards;
+z-index: 6;
+}
+
+.confetti-piece {
+position: fixed;
+top: -20px;
+font-size: 26px;
+animation: fallDown 3s linear infinite;
+pointer-events: none;
+z-index: 50;
+}
+
+@keyframes wobble {
+0%, 100% { transform: translateY(0) rotate(-6deg); }
+50% { transform: translateY(-8px) rotate(6deg); }
+}
+
+@keyframes floatUp {
+0% { transform: translateY(0) scale(0.5); opacity: 1; }
+100% { transform: translateY(-75px) scale(1.25); opacity: 0; }
+}
+
+@keyframes popSparkle {
+0% { transform: scale(0.4) rotate(0deg); opacity: 1; }
+100% { transform: scale(1.5) rotate(35deg); opacity: 0; }
+}
+
+@keyframes fallDown {
+0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+100% { transform: translateY(110vh) rotate(360deg); opacity: 0.7; }
+}
+
+.fade-in {
+animation: fadeIn 0.35s ease;
+}
+
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(8px); }
+to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<!-- منطقة الإشعارات اللطيفة بدلاً من alert() -->
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-full text-white font-bold shadow-xl text-base md:text-lg transition-all"></div>
+
+<div class="game-shell">
+<!-- الترويسة وشريط التقدم -->
+<header class="text-center mb-5">
+<div class="inline-flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-5 py-1.5 rounded-full mb-2">
+<span class="text-2xl">🫧</span>
+<span class="font-extrabold text-amber-800 text-sm md:text-base">مغامرة الأطفال التعليمية</span>
+<span class="text-2xl">✨</span>
+</div>
+<h1 class="text-3xl md:text-4xl font-extrabold text-sky-700 mb-2">لعبة سارة والنظافة</h1>
+
+<!-- مؤشر المراحل -->
+<div id="stagePills" class="flex flex-wrap justify-center gap-2 mt-3">
+<span id="pill-1" class="px-4 py-1.5 rounded-full text-sm font-bold bg-sky-500 text-white shadow">1. ترتيب القصة</span>
+<span id="pill-2" class="px-4 py-1.5 rounded-full text-sm font-bold bg-gray-200 text-gray-500">2. وقت الغسيل</span>
+<span id="pill-3" class="px-4 py-1.5 rounded-full text-sm font-bold bg-gray-200 text-gray-500">3. اختبار النظافة</span>
+</div>
+</header>
+
+<!-- شاشة البداية -->
+<section id="screen-start" class="text-center py-6 fade-in">
+<div class="flex justify-center items-center gap-4 text-6xl md:text-7xl mb-5">
+<span>👧🏻</span>
+<span>🧼</span>
+<span>💧</span>
+<span>🍽️</span>
+</div>
+<h2 class="text-2xl md:text-3xl font-extrabold text-emerald-700 mb-3">أهلاً بك يا بطل!</h2>
+<p class="text-lg text-gray-700 max-w-xl mx-auto leading-relaxed mb-7">
+ساعد <strong>سارة</strong> في ترتيب قصتها المصوّرة، ثم اغسل يديها بالماء والصابون لإبعاد الجراثيم، وأجب عن أسئلة النظافة السريعة!
+</p>
+<button id="startBtn" class="bouncy-btn bg-emerald-500 hover:bg-emerald-600 text-white text-2xl font-extrabold px-10 py-4 rounded-full border-4 border-emerald-200">
+ابدأ اللعب الآن! 🚀
+</button>
+</section>
+
+<!-- المرحلة 1: ترتيب القصة -->
+<section id="screen-stage1" class="hidden fade-in">
+<div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 text-center mb-5">
+<h2 class="text-xl md:text-2xl font-extrabold text-sky-800 mb-1">المرحلة 1: رتّب قصة سارة بالترتيب الصحيح!</h2>
+<p class="text-gray-700 font-medium">اضغط على البطاقات بالترتيب من <strong>1</strong> إلى <strong>4</strong>.</p>
+</div>
+
+<div id="storyGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+<!-- تُنشأ البطاقات عبر JavaScript -->
+</div>
+
+<div class="flex flex-wrap justify-center gap-3">
+<button id="resetOrderBtn" class="bouncy-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold px-6 py-3 rounded-full text-lg">
+إعادة الترتيب 🔄
+</button>
+<button id="checkOrderBtn" class="bouncy-btn bg-sky-500 hover:bg-sky-600 text-white font-extrabold px-8 py-3 rounded-full text-lg">
+تحقق من الترتيب ✅
+</button>
+</div>
+</section>
+
+<!-- المرحلة 2: وقت الغسيل -->
+<section id="screen-stage2" class="hidden fade-in">
+<div class="bg-cyan-50 border-2 border-cyan-200 rounded-2xl p-4 text-center mb-4">
+<h2 class="text-xl md:text-2xl font-extrabold text-cyan-800 mb-1">المرحلة 2: وقت الغسيل والمرح! 🫧</h2>
+<p class="text-gray-700 font-medium">اضغط على كل <strong>الجراثيم</strong> والبقع على اليدين لغسلها بالماء والصابون حتى تصل النظافة إلى <strong>100%</strong>!</p>
+</div>
+
+<!-- شريط التقدم للنظافة -->
+<div class="mb-4">
+<div class="flex justify-between items-center font-extrabold text-cyan-800 mb-1">
+<span>مستوى النظافة:</span>
+<span id="cleanPercentText">0%</span>
+</div>
+<div class="w-full h-6 bg-gray-200 rounded-full overflow-hidden border-2 border-cyan-300">
+<div id="cleanProgressBar" class="h-full bg-gradient-to-l from-emerald-400 to-cyan-500 transition-all duration-300" style="width: 0%;"></div>
+</div>
+</div>
+
+<!-- مساحة اليدين والجراثيم -->
+<div id="washArea" class="wash-stage mb-4 flex items-center justify-center">
+<!-- رسم توضيحي SVG ليدين نظيفتين بالخلفية -->
+<svg viewBox="0 0 420 260" class="w-full max-w-md h-auto opacity-95 pointer-events-none select-none">
+<!-- اليد اليسرى -->
+<g fill="#f7c8a0" stroke="#d99a6c" stroke-width="5" stroke-linejoin="round">
+<rect x="75" y="125" width="90" height="95" rx="35" />
+<rect x="72" y="55" width="22" height="80" rx="11" />
+<rect x="98" y="38" width="22" height="95" rx="11" />
+<rect x="124" y="42" width="22" height="92" rx="11" />
+<rect x="148" y="65" width="20" height="72" rx="10" />
+<rect x="48" y="135" width="42" height="22" rx="11" transform="rotate(-28 65 145)" />
+</g>
+<!-- اليد اليمنى -->
+<g fill="#f7c8a0" stroke="#d99a6c" stroke-width="5" stroke-linejoin="round">
+<rect x="255" y="125" width="90" height="95" rx="35" />
+<rect x="252" y="65" width="20" height="72" rx="10" />
+<rect x="274" y="42" width="22" height="92" rx="11" />
+<rect x="300" y="38" width="22" height="95" rx="11" />
+<rect x="326" y="55" width="22" height="80" rx="11" />
+<rect x="330" y="135" width="42" height="22" rx="11" transform="rotate(28 355 145)" />
+</g>
+<!-- فقاعات زينة في الوسط -->
+<circle cx="210" cy="145" r="24" fill="#bae6fd" fill-opacity="0.7" stroke="#ffffff" stroke-width="4" />
+<circle cx="195" cy="105" r="14" fill="#e0f2fe" fill-opacity="0.8" stroke="#ffffff" stroke-width="3" />
+<circle cx="228" cy="112" r="11" fill="#ffffff" fill-opacity="0.85" />
+</svg>
+
+<div id="germsLayer" class="absolute inset-0"></div>
+</div>
+
+<div class="text-center">
+<button id="soapSprayBtn" class="bouncy-btn bg-sky-500 hover:bg-sky-600 text-white font-extrabold px-6 py-3 rounded-full text-lg">
+رشّ فقاعات صابون 🫧
+</button>
+</div>
+</section>
+
+<!-- المرحلة 3: اختبار النظافة السريع -->
+<section id="screen-stage3" class="hidden fade-in">
+<div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 text-center mb-5">
+<h2 class="text-xl md:text-2xl font-extrabold text-purple-800 mb-1">المرحلة 3: اختبار النظافة السريع! 🌟</h2>
+<p id="quizCounter" class="text-purple-700 font-bold">السؤال 1 من 3</p>
+</div>
+
+<div class="bg-white border-4 border-purple-200 rounded-3xl p-6 text-center shadow-sm">
+<div id="quizEmoji" class="text-6xl mb-3">🤔</div>
+<h3 id="quizQuestion" class="text-xl md:text-2xl font-extrabold text-gray-800 mb-6"></h3>
+<div id="quizOptions" class="grid grid-cols-1 gap-3 max-w-lg mx-auto">
+<!-- تُنشأ الخيارات عبر JavaScript -->
+</div>
+</div>
+</section>
+
+<!-- شاشة الاحتفال النهائية -->
+<section id="screen-win" class="hidden text-center py-6 fade-in">
+<div class="text-6xl md:text-7xl mb-4 animate-bounce">🏆🌟🎉</div>
+<h2 class="text-3xl md:text-4xl font-extrabold text-emerald-600 mb-3">
+أحسنت يا بطل!
+</h2>
+<p class="text-2xl font-extrabold text-sky-700 mb-4">
+النظافة سر الصحة والسعادة!
+</p>
+<div class="bg-amber-50 border-4 border-amber-300 rounded-3xl p-5 max-w-md mx-auto mb-6">
+<div class="text-4xl mb-2">⭐⭐⭐⭐⭐</div>
+<p class="text-gray-700 font-bold text-lg">
+لقد ساعدت سارة في ترتيب القصة، وغسلت يديها جيداً بالماء والصابون، وأجبت عن جميع الأسئلة!
+</p>
+</div>
+<button id="playAgainBtn" class="bouncy-btn bg-pink-500 hover:bg-pink-600 text-white text-2xl font-extrabold px-10 py-4 rounded-full border-4 border-pink-200">
+العب مرة أخرى 🔁
+</button>
+</section>
+</div>
+
+<!-- حاوية قصاصات الاحتفال -->
+<div id="confettiLayer"></div>
+
+<script>
+// ==============================
+// بيانات القصة والاختبار
+// ==============================
+const storyPanels = [
+{
+id: 1,
+title: "سارة تلعب في الحديقة",
+desc: "سارة تحب اللعب في الطين مع أصدقائها. يا له من مرح!",
+emoji: "👧🏻🏰",
+bg: "bg-lime-50 border-lime-300"
+},
+{
+id: 2,
+title: "العودة إلى المنزل",
+desc: "بعد اللعب، سارة جائعة لكنها تتذكر أن تغسل يديها قبل العشاء!",
+emoji: "🏠🧼",
+bg: "bg-amber-50 border-amber-300"
+},
+{
+id: 3,
+title: "وقت الغسيل والمرح",
+desc: "سارة تغسل يديها بالماء والصابون لتطرد الجراثيم!",
+emoji: "💧🫧🦠",
+bg: "bg-sky-50 border-sky-300"
+},
+{
+id: 4,
+title: "سارة نظيفة وسعيدة",
+desc: "سارة الآن نظيفة ومنتعشة، وتستمتع بعشائها مع عائلتها!",
+emoji: "😊🍽️👨‍👩‍👧",
+bg: "bg-pink-50 border-pink-300"
+}
+];
+
+const quizQuestions = [
+{
+emoji: "🍽️",
+question: "ماذا فعلت سارة عندما عادت إلى المنزل قبل تناول العشاء؟",
+options: [
+{ text: "أكلت الطعام فوراً بيدين متسختين", correct: false },
+{ text: "تذكرت أن تغسل يديها أولاً بالماء والصابون", correct: true },
+{ text: "نامت فوراً", correct: false }
+]
+},
+{
+emoji: "🫧",
+question: "ماذا نستخدم مع الماء لطرد الجراثيم عن أيدينا؟",
+options: [
+{ text: "الطين والتراب", correct: false },
+{ text: "الصابون", correct: true },
+{ text: "الورق فقط", correct: false }
+]
+},
+{
+emoji: "🌟",
+question: "لماذا غسل اليدين والنظافة أمر مهم جداً؟",
+options: [
+{ text: "لأن النظافة سر الصحة والسعادة", correct: true },
+{ text: "لأنه يجعلنا نشعر بالتعب", correct: false },
+{ text: "ليس مهماً أبداً", correct: false }
+]
+}
+];
+
+// ==============================
+// حالة اللعبة
+// ==============================
+let selectedOrder = [];
+let shuffledPanels = [];
+let totalGerms = 10;
+let cleanedGerms = 0;
+let currentQuizIndex = 0;
+let toastTimer = null;
+
+// عناصر الواجهة
+const screens = {
+start: document.getElementById("screen-start"),
+stage1: document.getElementById("screen-stage1"),
+stage2: document.getElementById("screen-stage2"),
+stage3: document.getElementById("screen-stage3"),
+win: document.getElementById("screen-win")
+};
+
+const toastEl = document.getElementById("toast");
+const storyGrid = document.getElementById("storyGrid");
+const germsLayer = document.getElementById("germsLayer");
+const washArea = document.getElementById("washArea");
+const cleanProgressBar = document.getElementById("cleanProgressBar");
+const cleanPercentText = document.getElementById("cleanPercentText");
+const confettiLayer = document.getElementById("confettiLayer");
+
+// ==============================
+// أدوات مساعدة
+// ==============================
+function showToast(message, type = "info") {
+clearTimeout(toastTimer);
+toastEl.textContent = message;
+toastEl.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full text-white font-bold shadow-xl text-base md:text-lg transition-all";
+if (type === "success") toastEl.classList.add("bg-emerald-500");
+else if (type === "error") toastEl.classList.add("bg-rose-500");
+else toastEl.classList.add("bg-sky-500");
+
+toastTimer = setTimeout(() => {
+toastEl.classList.add("hidden");
+}, 2200);
+}
+
+function showScreen(name) {
+Object.values(screens).forEach(s => s.classList.add("hidden"));
+screens[name].classList.remove("hidden");
+updateStagePills(name);
+}
+
+function updateStagePills(activeScreen) {
+const p1 = document.getElementById("pill-1");
+const p2 = document.getElementById("pill-2");
+const p3 = document.getElementById("pill-3");
+
+const reset = (el) => el.className = "px-4 py-1.5 rounded-full text-sm font-bold bg-gray-200 text-gray-500";
+const active = (el, color) => el.className = `px-4 py-1.5 rounded-full text-sm font-bold ${color} text-white shadow`;
+const done = (el) => el.className = "px-4 py-1.5 rounded-full text-sm font-bold bg-emerald-500 text-white";
+
+reset(p1); reset(p2); reset(p3);
+if (activeScreen === "start" || activeScreen === "stage1") {
+active(p1, "bg-sky-500");
+} else if (activeScreen === "stage2") {
+done(p1); active(p2, "bg-cyan-500");
+} else if (activeScreen === "stage3") {
+done(p1); done(p2); active(p3, "bg-purple-500");
+} else if (activeScreen === "win") {
+done(p1); done(p2); done(p3);
+}
+}
+
+function shuffle(arr) {
+const copy = [...arr];
+for (let i = copy.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[copy[i], copy[j]] = [copy[j], copy[i]];
+}
+return copy;
+}
+
+// صوت لطيف عبر Web Audio API دون ملفات خارجية
+function playBeep(freq = 520, duration = 0.12) {
+try {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+if (!AudioCtx) return;
+const ctx = new AudioCtx();
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = "sine";
+osc.frequency.value = freq;
+gain.gain.value = 0.08;
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start();
+osc.stop(ctx.currentTime + duration);
+} catch (e) {
+// تجاهل في حال عدم دعم المتصفح
+}
+}
+
+// ==============================
+// المرحلة 1: ترتيب القصة
+// ==============================
+function initStage1() {
+selectedOrder = [];
+shuffledPanels = shuffle(storyPanels);
+renderStoryCards();
+showScreen("stage1");
+}
+
+function renderStoryCards() {
+storyGrid.innerHTML = "";
+shuffledPanels.forEach(panel => {
+const orderIndex = selectedOrder.indexOf(panel.id);
+const isSelected = orderIndex !== -1;
+
+const card = document.createElement("button");
+card.type = "button";
+card.className = `story-card relative text-right p-4 rounded-3xl border-4 ${panel.bg} ${isSelected ? "ring-4 ring-sky-400 scale-[0.99]" : "shadow-sm"}`;
+card.innerHTML = `
+<div class="flex items-start justify-between gap-2 mb-2">
+<span class="text-4xl">${panel.emoji}</span>
+<span class="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-xl border-2 ${
+isSelected ? "bg-sky-500 text-white border-sky-600" : "bg-white text-gray-400 border-gray-300"
+}">${isSelected ? orderIndex + 1 : "?"}</span>
+</div>
+<h3 class="text-xl font-extrabold text-gray-800 mb-1">${panel.title}</h3>
+<p class="text-gray-700 font-medium leading-snug">${panel.desc}</p>
+`;
+
+card.addEventListener("click", () => {
+playBeep(isSelected ? 340 : 540, 0.09);
+if (isSelected) {
+selectedOrder = selectedOrder.filter(id => id !== panel.id);
+} else {
+selectedOrder.push(panel.id);
+}
+renderStoryCards();
+});
+
+storyGrid.appendChild(card);
+});
+}
+
+function checkStoryOrder() {
+if (selectedOrder.length < 4) {
+showToast("اختر جميع البطاقات الأربع أولاً! 👆", "info");
+return;
+}
+const isCorrect = selectedOrder.every((id, idx) => id === idx + 1);
+if (isCorrect) {
+playBeep(720, 0.22);
+showToast("رائع يا بطل! رتّبت قصة سارة بشكل صحيح! 🎉", "success");
+setTimeout(initStage2, 950);
+} else {
+playBeep(240, 0.25);
+showToast("حاول مرة أخرى! تذكر ماذا حدث أولاً في الحديقة 😊", "error");
+selectedOrder = [];
+renderStoryCards();
+}
+}
+
+// ==============================
+// المرحلة 2: وقت الغسيل
+// ==============================
+const germPositions = [
+{ left: 22, top: 28, icon: "🦠" },
+{ left: 30, top: 55, icon: "🤎" },
+{ left: 17, top: 62, icon: "🦠" },
+{ left: 38, top: 36, icon: "👾" },
+{ left: 45, top: 60, icon: "🤎" },
+{ left: 57, top: 34, icon: "🦠" },
+{ left: 64, top: 58, icon: "👾" },
+{ left: 73, top: 26, icon: "🦠" },
+{ left: 78, top: 56, icon: "🤎" },
+{ left: 50, top: 44, icon: "🦠" }
+];
+
+function initStage2() {
+cleanedGerms = 0;
+totalGerms = germPositions.length;
+updateCleanBar();
+germsLayer.innerHTML = "";
+
+germPositions.forEach((pos, index) => {
+const germ = document.createElement("button");
+germ.type = "button";
+germ.className = "germ-item text-4xl md:text-5xl bg-transparent border-0 p-1";
+germ.textContent = pos.icon;
+germ.style.left = `calc(${pos.left}% - 22px)`;
+germ.style.top = `calc(${pos.top}% - 22px)`;
+germ.style.animationDelay = `${(index * 0.2).toFixed(1)}s`;
+germ.setAttribute("aria-label", "اضغط لغسل الجرثومة");
+
+germ.addEventListener("click", (e) => {
+if (germ.dataset.cleaned === "true") return;
+germ.dataset.cleaned = "true";
+playBeep(520 + cleanedGerms * 35, 0.12);
+
+const rect = washArea.getBoundingClientRect();
+const x = (e.clientX || (rect.left + rect.width * pos.left / 100)) - rect.left;
+const y = (e.clientY || (rect.top + rect.height * pos.top / 100)) - rect.top;
+
+spawnBubbles(x, y, 5);
+spawnSparkle(x, y);
+
+germ.style.transform = "scale(0) rotate(90deg)";
+germ.style.opacity = "0";
+setTimeout(() => germ.remove(), 220);
+
+cleanedGerms++;
+updateCleanBar();
+
+if (cleanedGerms >= totalGerms) {
+showToast("يا سلام! يدا سارة أصبحتا نظيفتين ولامعتين! ✨", "success");
+setTimeout(initStage3, 1100);
+}
+});
+
+germsLayer.appendChild(germ);
+});
+
+showScreen("stage2");
+}
+
+function updateCleanBar() {
+const pct = Math.round((cleanedGerms / totalGerms) * 100);
+cleanProgressBar.style.width = `${pct}%`;
+cleanPercentText.textContent = `${pct}%`;
+}
+
+function spawnBubbles(x, y, count = 4) {
+for (let i = 0; i < count; i++) {
+const bubble = document.createElement("div");
+bubble.className = "bubble-item";
+const size = 18 + Math.random() * 24;
+bubble.style.width = `${size}px`;
+bubble.style.height = `${size}px`;
+bubble.style.left = `${x + (Math.random() - 0.5) * 60}px`;
+bubble.style.top = `${y + (Math.random() - 0.5) * 40}px`;
+washArea.appendChild(bubble);
+setTimeout(() => bubble.remove(), 1100);
+}
+}
+
+function spawnSparkle(x, y) {
+const sp = document.createElement("div");
+sp.className = "sparkle-item";
+sp.textContent = "✨";
+sp.style.left = `${x - 10}px`;
+sp.style.top = `${y - 10}px`;
+washArea.appendChild(sp);
+setTimeout(() => sp.remove(), 900);
+}
+
+// ==============================
+// المرحلة 3: اختبار النظافة السريع
+// ==============================
+function initStage3() {
+currentQuizIndex = 0;
+renderQuizQuestion();
+showScreen("stage3");
+}
+
+function renderQuizQuestion() {
+const q = quizQuestions[currentQuizIndex];
+document.getElementById("quizCounter").textContent = `السؤال ${currentQuizIndex + 1} من ${quizQuestions.length}`;
+document.getElementById("quizEmoji").textContent = q.emoji;
+document.getElementById("quizQuestion").textContent = q.question;
+
+const optionsBox = document.getElementById("quizOptions");
+optionsBox.innerHTML = "";
+
+q.options.forEach(opt => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "bouncy-btn bg-purple-100 hover:bg-purple-200 border-3 border-purple-300 text-purple-950 font-extrabold text-lg md:text-xl py-4 px-5 rounded-2xl transition-colors";
+btn.textContent = opt.text;
+
+btn.addEventListener("click", () => {
+if (opt.correct) {
+playBeep(700, 0.18);
+btn.classList.remove("bg-purple-100", "hover:bg-purple-200", "border-purple-300");
+btn.classList.add("bg-emerald-500", "text-white", "border-emerald-600");
+showToast("إجابة صحيحة! أحسنت! 🌟", "success");
+
+setTimeout(() => {
+currentQuizIndex++;
+if (currentQuizIndex < quizQuestions.length) {
+renderQuizQuestion();
+} else {
+showWinScreen();
+}
+}, 850);
+} else {
+playBeep(260, 0.22);
+btn.classList.remove("bg-purple-100");
+btn.classList.add("bg-rose-400", "text-white");
+showToast("ليست هذه الإجابة، حاول مرة أخرى يا بطل! 💪", "error");
+}
+});
+
+optionsBox.appendChild(btn);
+});
+}
+
+// ==============================
+// شاشة الاحتفال
+// ==============================
+function showWinScreen() {
+showScreen("win");
+launchConfetti();
+playBeep(523, 0.12);
+setTimeout(() => playBeep(659, 0.12), 130);
+setTimeout(() => playBeep(784, 0.25), 260);
+}
+
+function launchConfetti() {
+confettiLayer.innerHTML = "";
+const symbols = ["⭐", "🫧", "✨", "🎉", "💖"];
+for (let i = 0; i < 24; i++) {
+const piece = document.createElement("div");
+piece.className = "confetti-piece";
+piece.textContent = symbols[i % symbols.length];
+piece.style.left = `${Math.random() * 98}vw`;
+piece.style.animationDuration = `${2.2 + Math.random() * 2.2}s`;
+piece.style.animationDelay = `${Math.random() * 1.4}s`;
+confettiLayer.appendChild(piece);
+}
+}
+
+function clearConfetti() {
+confettiLayer.innerHTML = "";
+}
+
+// ==============================
+// ربط الأزرار
+// ==============================
+document.getElementById("startBtn").addEventListener("click", () => {
+playBeep(600, 0.14);
+initStage1();
+});
+
+document.getElementById("resetOrderBtn").addEventListener("click", () => {
+selectedOrder = [];
+playBeep(400, 0.1);
+renderStoryCards();
+});
+
+document.getElementById("checkOrderBtn").addEventListener("click", checkStoryOrder);
+
+document.getElementById("soapSprayBtn").addEventListener("click", () => {
+playBeep(640, 0.12);
+const rect = washArea.getBoundingClientRect();
+for (let i = 0; i < 3; i++) {
+spawnBubbles(
+rect.width * (0.2 + Math.random() * 0.6),
+rect.height * (0.35 + Math.random() * 0.4),
+4
+);
+}
+});
+
+document.getElementById("playAgainBtn").addEventListener("click", () => {
+clearConfetti();
+playBeep(600, 0.14);
+initStage1();
+});
+</script>
+</body>
+</html>
